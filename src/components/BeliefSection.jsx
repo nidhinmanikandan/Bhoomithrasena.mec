@@ -18,7 +18,7 @@ export default function BeliefSection() {
     const lines = gsap.utils.toArray(".belief-title > span", title);
 
     // ---- tuning ----
-    const SIDE = -1;     // -1 = enter from the LEFT, 1 = enter from the RIGHT
+    const SIDE = 1;      // The headline enters from the right.
     const SPREAD = 0.5;  // max horizontal distance (x viewport width)
     const CURVE = 1.9;   // higher = sharper bend near the bottom
     const SETTLE = 0.4;  // line is fully in place when its center reaches 40% from the top

@@ -187,7 +187,13 @@ export default function NavigationMenu({ open, onClose, triggerRef }) {
     >
       <div className="navigation-menu__layout">
         <div className="navigation-menu__top">
-          <span className="navigation-menu__label">BHOOMITHRASENA MEC</span>
+          <a
+            className="navigation-menu__home"
+            href="#home"
+            onClick={(event) => handleNavigation(event, "#home")}
+          >
+            bms.mec
+          </a>
           <button
             ref={closeButtonRef}
             className="navigation-menu__close"
@@ -197,6 +203,12 @@ export default function NavigationMenu({ open, onClose, triggerRef }) {
           >
             Close <span aria-hidden="true">×</span>
           </button>
+          <img
+            className="navigation-menu__brand-mark"
+            src="/images/logo/logo.png"
+            alt=""
+            aria-hidden="true"
+          />
         </div>
 
         <nav className="navigation-menu__nav" aria-label="Main navigation">
