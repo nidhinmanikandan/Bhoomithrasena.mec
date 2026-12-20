@@ -234,18 +234,19 @@
 ========================================= */
 
 .belief-section {
-  padding-bottom: clamp(35vh, 45vh, 55vh);
+  padding-bottom: clamp(10vh, 10vh, 45vh);
 }
 
 .belief-eyebrow {
   margin-bottom: clamp(32px, 5vw, 72px);
+  transform: translateY(calc(-1 * clamp(48px, 7vw, 104px)));
 }
 
 .belief-heading {
   grid-column: 9 / 13;
   grid-row: 4;
   min-width: 0;
-  margin-top: clamp(220px, 38vh, 420px);
+  margin-top: clamp(80px, 16vh, 180px);
   container-type: inline-size;
 }
 
