@@ -59,6 +59,14 @@ body {
   background: #fff;
 }
 
+.loading-screen__percentage {
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
 button,
 a {
   font: inherit;

@@ -12,11 +12,13 @@ import NavigationMenu from "./components/NavigationMenu";
 
 export default function App() {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [loadingProgress, setLoadingProgress] = useState(0);
   const [isLoading, setIsLoading] = useState(
     () => !window.matchMedia("(prefers-reduced-motion: reduce)").matches,
   );
   const loadingScreenRef = useRef(null);
   const loadingProgressRef = useRef(null);
+  const loadingExitStartedRef = useRef(false);
   const menuButtonRef = useRef(null);
   const sceneVideoRef = useRef(null);
   const closeMenu = useCallback(() => setMenuOpen(false), []);
@@ -65,29 +67,115 @@ export default function App() {
   }, []);
 
   useLayoutEffect(() => {
+    if (!isLoading) return undefined;
+
+    const settledAssets = new Set();
+    const assets = new Map();
+    const cleanupListeners = [];
+    let fallbackTimeout;
+
+    const updateProgress = () => {
+      const percentage =
+        assets.size === 0
+          ? 100
+          : Math.round((settledAssets.size / assets.size) * 100);
+      setLoadingProgress(percentage);
+    };
+
+    const settleAsset = (asset) => {
+      if (settledAssets.has(asset)) return;
+      settledAssets.add(asset);
+      updateProgress();
+    };
+
+    const trackElement = (element, readyEvent, isReady) => {
+      const asset = element;
+      assets.set(asset, false);
+
+      const handleReady = () => settleAsset(asset);
+      const handleFailed = () => settleAsset(asset);
+
+      element.addEventListener(readyEvent, handleReady, { once: true });
+      element.addEventListener("error", handleFailed, { once: true });
+      cleanupListeners.push(() => {
+        element.removeEventListener(readyEvent, handleReady);
+        element.removeEventListener("error", handleFailed);
+      });
+
+      if (isReady()) handleReady();
+    };
+
+    document
+      .querySelectorAll('img[src]:not([loading="lazy"])')
+      .forEach((image) => {
+        trackElement(
+          image,
+          "load",
+          () => image.complete,
+        );
+      });
+
+    document.querySelectorAll("video").forEach((video) => {
+      trackElement(
+        video,
+        "loadeddata",
+        () => video.readyState >= 2 || Boolean(video.error),
+      );
+    });
+
+    ["/valley/flowers/pool_summer.png"].forEach((src) => {
+      const asset = new Image();
+      assets.set(src, false);
+
+      const handleReady = () => settleAsset(src);
+      asset.addEventListener("load", handleReady, { once: true });
+      asset.addEventListener("error", handleReady, { once: true });
+      cleanupListeners.push(() => {
+        asset.removeEventListener("load", handleReady);
+        asset.removeEventListener("error", handleReady);
+      });
+      asset.src = src;
+    });
+
+    if (document.fonts?.ready) {
+      const fontAsset = "document-fonts";
+      assets.set(fontAsset, false);
+      document.fonts.ready.then(
+        () => settleAsset(fontAsset),
+        () => settleAsset(fontAsset),
+      );
+    }
+
+    if (assets.size === 0) updateProgress();
+
+    fallbackTimeout = window.setTimeout(() => {
+      assets.forEach((_, asset) => settleAsset(asset));
+    }, 60000);
+
+    return () => {
+      window.clearTimeout(fallbackTimeout);
+      cleanupListeners.forEach((cleanup) => cleanup());
+    };
+  }, [isLoading]);
+
+  useLayoutEffect(() => {
     if (!isLoading) return;
 
-    const ctx = gsap.context(() => {
-      gsap
-        .timeline({ onComplete: () => setIsLoading(false) })
-        .to(loadingProgressRef.current, {
-          scaleX: 1,
-          duration: 0.9,
-          ease: "power2.inOut",
-        })
-        .to(
-          loadingScreenRef.current,
-          {
-            yPercent: -100,
-            duration: 0.5,
-            ease: "power3.inOut",
-          },
-          "+=0.1",
-        );
-    }, loadingScreenRef);
+    gsap.set(loadingProgressRef.current, {
+      scaleX: loadingProgress / 100,
+    });
 
-    return () => ctx.revert();
-  }, [isLoading]);
+    if (loadingProgress < 100 || loadingExitStartedRef.current) return;
+
+    loadingExitStartedRef.current = true;
+    gsap.set(loadingProgressRef.current, { scaleX: 1 });
+    gsap.to(loadingScreenRef.current, {
+      yPercent: -100,
+      duration: 0.5,
+      ease: "power3.inOut",
+      onComplete: () => setIsLoading(false),
+    });
+  }, [isLoading, loadingProgress]);
 
   useLayoutEffect(() => {
     if (isLoading) return;
@@ -135,6 +223,9 @@ export default function App() {
               ref={loadingProgressRef}
               className="loading-screen__progress"
             />
+          </span>
+          <span className="loading-screen__percentage">
+            {loadingProgress}%
           </span>
         </div>
       )}
